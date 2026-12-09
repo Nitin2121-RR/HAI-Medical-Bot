@@ -45,8 +45,7 @@ groq==0.37.1
 # Vector store
 chromadb==1.5.9
 
-# Embeddings / ML
-# CPU-only torch - Python 3.13 compatible
+# Embeddings / ML (CPU-only torch for Render - Python 3.13 compatible)
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.9.1+cpu
 torchvision==0.24.1+cpu

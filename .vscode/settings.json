@@ -1,2 +1,6 @@
 {
+  "files.encoding": "utf8",
+  "[plaintext]": {
+    "files.encoding": "utf8"
+  }
 }
