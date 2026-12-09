@@ -6,8 +6,10 @@ from database import get_db
 import models
 from schema import CreateUser 
 from routes import user , current_user
-
+from pathlib import Path
 app = FastAPI()
+
+Base_url = Path(__file__).resolve().parent.parent
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 

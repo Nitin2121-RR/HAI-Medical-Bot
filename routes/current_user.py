@@ -10,7 +10,7 @@ import uuid
 from langchain_chroma import Chroma
 from structure import graphh
 from langchain_core.messages import HumanMessage
-from langchain_huggingface import HuggingFaceEndpointEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings
 from dotenv import load_dotenv
 from report_receiver import extract_pdf , page_to_image , conv_to_doc , split_doc
 
@@ -18,9 +18,8 @@ load_dotenv('.env')
 router = APIRouter(prefix="/current_user", tags=["Current User"])
 template = Jinja2Templates(directory="templates")
 
-emb = HuggingFaceEndpointEmbeddings(
-    model="sentence-transformers/all-MiniLM-L6-v2",
-    huggingfacehub_api_token=os.getenv("HUGGINGFACE")
+emb = HuggingFaceEmbeddings(
+    model_name="sentence-transformers/all-MiniLM-L6-v2",
 )
 
 
@@ -174,7 +173,6 @@ async def upload_pdf(
     os.makedirs("uploads", exist_ok=True)
     os.makedirs("vectorstore", exist_ok=True)
     os.makedirs("temp_images", exist_ok=True)
-
     uuid_name = str(uuid.uuid4())
     pdf_path = f"uploads/{current_user.id}_{uuid_name}.pdf"
     persist_dir = f"vectorstore/{current_user.id}_{uuid_name}"

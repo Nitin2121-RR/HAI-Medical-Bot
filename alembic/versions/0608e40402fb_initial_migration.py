@@ -1,8 +1,8 @@
-"""initial
+"""initial migration
 
-Revision ID: 066b6cae91da
+Revision ID: 0608e40402fb
 Revises: 
-Create Date: 2026-06-28 15:40:50.481501
+Create Date: 2026-12-10 01:51:57.969813
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision: str = '066b6cae91da'
+revision: str = '0608e40402fb'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -30,6 +30,17 @@ def upgrade() -> None:
     sa.UniqueConstraint('email')
     )
     op.create_index(op.f('ix_user_id'), 'user', ['id'], unique=False)
+    op.create_table('chat_sessions',
+    sa.Column('id', sa.Integer(), nullable=False),
+    sa.Column('session_id', sa.String(), nullable=False),
+    sa.Column('name', sa.String(), nullable=False),
+    sa.Column('user_id', sa.Integer(), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=True),
+    sa.ForeignKeyConstraint(['user_id'], ['user.id'], ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_chat_sessions_id'), 'chat_sessions', ['id'], unique=False)
+    op.create_index(op.f('ix_chat_sessions_session_id'), 'chat_sessions', ['session_id'], unique=True)
     op.create_table('documents',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('file_path', sa.String(), nullable=False),
@@ -45,6 +56,8 @@ def upgrade() -> None:
     sa.Column('role', sa.String(), nullable=False),
     sa.Column('content', sa.String(), nullable=False),
     sa.Column('user_id', sa.Integer(), nullable=True),
+    sa.Column('session_id', sa.String(), nullable=True),
+    sa.ForeignKeyConstraint(['session_id'], ['chat_sessions.session_id'], ondelete='CASCADE'),
     sa.ForeignKeyConstraint(['user_id'], ['user.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )
@@ -59,6 +72,9 @@ def downgrade() -> None:
     op.drop_table('messages')
     op.drop_index(op.f('ix_documents_id'), table_name='documents')
     op.drop_table('documents')
+    op.drop_index(op.f('ix_chat_sessions_session_id'), table_name='chat_sessions')
+    op.drop_index(op.f('ix_chat_sessions_id'), table_name='chat_sessions')
+    op.drop_table('chat_sessions')
     op.drop_index(op.f('ix_user_id'), table_name='user')
     op.drop_table('user')
     # ### end Alembic commands ###

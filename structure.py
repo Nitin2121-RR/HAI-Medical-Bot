@@ -3,17 +3,13 @@ from state import State
 from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
-from langchain_huggingface import HuggingFaceEndpointEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_google_genai import ChatGoogleGenerativeAI as ChatGenAI
 import os
 import json
 from langchain_chroma import Chroma
 from langchain_core.messages import SystemMessage , HumanMessage , AIMessage
-from langgraph.checkpoint.memory import MemorySaver
-from langchain_community.document_loaders import PyMuPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pydantic import BaseModel , Field
-from langchain_community.retrievers import BM25Retriever
 from langchain_core.documents import Document
 from flashrank import Ranker, RerankRequest
 from langgraph.checkpoint.postgres import PostgresSaver
@@ -23,7 +19,7 @@ from prompts import CLASSIFY_PROMPT , QUERY_REWRITE_PROMPT , GENERATION_PROMPT ,
 from report_receiver import analyze_visual , extract_images_from_page
 import fitz
 from psycopg_pool import ConnectionPool
-
+from langgraph.checkpoint.memory import InMemorySaver
 
 load_dotenv('.env')
 
@@ -40,18 +36,13 @@ pool = ConnectionPool(
 )
 
 # Short-term memory
-checkpointer = PostgresSaver(pool)
-checkpointer.setup()
+checkpointer = InMemorySaver()
 
-# Long-term memory
-store = PostgresStore(pool)
-store.setup()
 
 ranker = Ranker()
 
-emb = HuggingFaceEndpointEmbeddings(
-    model="sentence-transformers/all-MiniLM-L6-v2",
-    huggingfacehub_api_token=os.getenv("HUGGINGFACE")
+emb = HuggingFaceEmbeddings(
+    model_name="sentence-transformers/all-MiniLM-L6-v2",
 )
 def is_query_okk(state:State):
     llm_struct = llm_2.with_structured_output(is_query_ok)
@@ -124,7 +115,7 @@ def reranking_chunks(state:State):
     passages = [{"id": str(i), "metadata": doc.metadata, "text": doc.page_content} for i, doc in enumerate(chunks)]
     request = RerankRequest(query=state["rewritten_query"], passages=passages)
     reranked = ranker.rerank(request)
-    final_chunks = [Document(page_content=doc["text"], metadata=doc["metadata"]) for doc in reranked[:2]]
+    final_chunks = [Document(page_content=doc["text"], metadata=doc["metadata"]) for doc in reranked[:3]]
     return {"retrived_chunks": final_chunks}
 
 class summ(BaseModel):
@@ -204,4 +195,4 @@ graph.add_edge("responce", END)
 graph.add_edge("emergency_flag", END)
 graph.add_edge("out_of_scope", END)
 
-graphh = graph.compile(checkpointer=checkpointer, store=store)
+graphh = graph.compile(checkpointer=checkpointer)
