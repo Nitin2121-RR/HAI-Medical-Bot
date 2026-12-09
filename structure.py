@@ -25,16 +25,25 @@ llm_3 = ChatGenAI(model="gemini-3.5-flash-lite", google_api_key=os.getenv('GEMIN
 llm_1 = ChatGenAI(model="gemini-3.5-flash-lite", google_api_key=os.getenv('GEMINI_API_KEY_1'))
 _db_url = os.getenv("DATABASE_URL")
 
-
 # Short-term memory
 checkpointer = InMemorySaver()
 
+# Lazy-loaded singletons — not initialized at import time to stay within
+# Render's 512 MB free-tier RAM limit.
+_ranker = None
+_emb = None
 
-ranker = Ranker()
+def get_ranker():
+    global _ranker
+    if _ranker is None:
+        _ranker = Ranker()
+    return _ranker
 
-emb = HuggingFaceEmbeddings(
-    model_name="sentence-transformers/all-MiniLM-L6-v2",
-)
+def get_emb():
+    global _emb
+    if _emb is None:
+        _emb = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
+    return _emb
 def is_query_okk(state:State):
     llm_struct = llm_2.with_structured_output(is_query_ok)
     responce = llm_struct.invoke(INPUT_SAFETY_CLASSIFIER_PROMPT.format(
@@ -99,13 +108,13 @@ def reranking_chunks(state:State):
     vectorstore = Chroma(
         collection_name="chunk_collection",
         persist_directory=persist_dir,
-        embedding_function=emb
+        embedding_function=get_emb()
     )
     retriver = vectorstore.as_retriever(search_kwargs={"k": 5})
     chunks = retriver.invoke(state["rewritten_query"])
     passages = [{"id": str(i), "metadata": doc.metadata, "text": doc.page_content} for i, doc in enumerate(chunks)]
     request = RerankRequest(query=state["rewritten_query"], passages=passages)
-    reranked = ranker.rerank(request)
+    reranked = get_ranker().rerank(request)
     final_chunks = [Document(page_content=doc["text"], metadata=doc["metadata"]) for doc in reranked[:3]]
     return {"retrived_chunks": final_chunks}
 

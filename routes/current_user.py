@@ -18,9 +18,14 @@ load_dotenv('.env')
 router = APIRouter(prefix="/current_user", tags=["Current User"])
 template = Jinja2Templates(directory="templates")
 
-emb = HuggingFaceEmbeddings(
-    model_name="sentence-transformers/all-MiniLM-L6-v2",
-)
+# Lazy singleton — avoids loading the model at import time (saves ~300 MB at startup)
+_emb = None
+
+def get_emb():
+    global _emb
+    if _emb is None:
+        _emb = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
+    return _emb
 
 
 @router.get('/dashboard')
@@ -186,7 +191,7 @@ async def upload_pdf(
     vectorstore = Chroma(
         collection_name="chunk_collection",
         persist_directory=persist_dir,
-        embedding_function=emb
+        embedding_function=get_emb()
     )
     vectorstore.add_documents(splited_doc)
 
