@@ -12,13 +12,10 @@ from langchain_core.messages import SystemMessage , HumanMessage , AIMessage
 from pydantic import BaseModel , Field
 from langchain_core.documents import Document
 from flashrank import Ranker, RerankRequest
-from langgraph.checkpoint.postgres import PostgresSaver
-from langgraph.store.postgres import PostgresStore
 from schema import classify , query_rewrites , responcess , is_query_ok
 from prompts import CLASSIFY_PROMPT , QUERY_REWRITE_PROMPT , GENERATION_PROMPT , SUMMARIZE_PROMPT , INPUT_SAFETY_CLASSIFIER_PROMPT
 from report_receiver import analyze_visual , extract_images_from_page
 import fitz
-from psycopg_pool import ConnectionPool
 from langgraph.checkpoint.memory import InMemorySaver
 
 load_dotenv('.env')
@@ -28,12 +25,6 @@ llm_3 = ChatGenAI(model="gemini-3.5-flash-lite", google_api_key=os.getenv('GEMIN
 llm_1 = ChatGenAI(model="gemini-3.5-flash-lite", google_api_key=os.getenv('GEMINI_API_KEY_1'))
 _db_url = os.getenv("DATABASE_URL")
 
-pool = ConnectionPool(
-    conninfo=_db_url,
-    min_size=1,
-    max_size=5,
-    kwargs={"autocommit": True}
-)
 
 # Short-term memory
 checkpointer = InMemorySaver()
